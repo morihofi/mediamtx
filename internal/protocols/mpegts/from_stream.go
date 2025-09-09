@@ -11,7 +11,7 @@ import (
 	"github.com/bluenviron/mediacommon/v2/pkg/codecs/h264"
 	"github.com/bluenviron/mediacommon/v2/pkg/codecs/h265"
 	"github.com/bluenviron/mediacommon/v2/pkg/codecs/mpeg4audio"
-    mcmpegts "github.com/bluenviron/mediacommon/v2/pkg/formats/mpegts"
+	mcmpegts "github.com/bluenviron/mediacommon/v2/pkg/formats/mpegts"
 
 	"github.com/bluenviron/mediamtx/internal/logger"
 	"github.com/bluenviron/mediamtx/internal/stream"
@@ -24,18 +24,18 @@ func multiplyAndDivide(v, m, d int64) int64 {
 	return (secs*m + dec*m/d)
 }
 
-// FromStream maps a MediaMTX stream to a MPEG-TS writer.
 // deadlineSetter abstracts SetWriteDeadline for different transports (SRT, TCP).
 type deadlineSetter interface {
-    SetWriteDeadline(time.Time) error
+	SetWriteDeadline(time.Time) error
 }
 
+// FromStream maps a MediaMTX stream to a MPEG-TS writer.
 func FromStream(
-    strea *stream.Stream,
-    reader stream.Reader,
-    bw *bufio.Writer,
-    ds deadlineSetter,
-    writeTimeout time.Duration,
+	strea *stream.Stream,
+	reader stream.Reader,
+	bw *bufio.Writer,
+	ds deadlineSetter,
+	writeTimeout time.Duration,
 ) error {
 	var w *mcmpegts.Writer
 	var tracks []*mcmpegts.Track
@@ -89,7 +89,7 @@ func FromStream(
 						}
 
 						if ds != nil {
-							ds.SetWriteDeadline(time.Now().Add(writeTimeout))
+							ds.SetWriteDeadline(time.Now().Add(writeTimeout)) //nolint:errcheck
 						}
 						err = (*w).WriteH265(
 							track,
@@ -134,7 +134,7 @@ func FromStream(
 						}
 
 						if ds != nil {
-							ds.SetWriteDeadline(time.Now().Add(writeTimeout))
+							ds.SetWriteDeadline(time.Now().Add(writeTimeout)) //nolint:errcheck
 						}
 						err = (*w).WriteH264(
 							track,
@@ -172,7 +172,7 @@ func FromStream(
 						lastPTS = tunit.PTS
 
 						if ds != nil {
-							ds.SetWriteDeadline(time.Now().Add(writeTimeout))
+							ds.SetWriteDeadline(time.Now().Add(writeTimeout)) //nolint:errcheck
 						}
 						err := (*w).WriteMPEG4Video(
 							track,
@@ -209,7 +209,7 @@ func FromStream(
 						lastPTS = tunit.PTS
 
 						if ds != nil {
-							ds.SetWriteDeadline(time.Now().Add(writeTimeout))
+							ds.SetWriteDeadline(time.Now().Add(writeTimeout)) //nolint:errcheck
 						}
 						err := (*w).WriteMPEG1Video(
 							track,
@@ -238,7 +238,7 @@ func FromStream(
 						}
 
 						if ds != nil {
-							ds.SetWriteDeadline(time.Now().Add(writeTimeout))
+							ds.SetWriteDeadline(time.Now().Add(writeTimeout)) //nolint:errcheck
 						}
 						err := (*w).WriteOpus(
 							track,
@@ -268,7 +268,7 @@ func FromStream(
 						}
 
 						if ds != nil {
-							ds.SetWriteDeadline(time.Now().Add(writeTimeout))
+							ds.SetWriteDeadline(time.Now().Add(writeTimeout)) //nolint:errcheck
 						}
 						err := (*w).WriteKLV(track, multiplyAndDivide(tunit.PTS, 90000, 90000), tunit.Unit)
 						if err != nil {
@@ -294,7 +294,7 @@ func FromStream(
 						}
 
 						if ds != nil {
-							ds.SetWriteDeadline(time.Now().Add(writeTimeout))
+							ds.SetWriteDeadline(time.Now().Add(writeTimeout)) //nolint:errcheck
 						}
 						err := (*w).WriteMPEG4Audio(
 							track,
@@ -340,7 +340,7 @@ func FromStream(
 							}
 
 							if ds != nil {
-								ds.SetWriteDeadline(time.Now().Add(writeTimeout))
+								ds.SetWriteDeadline(time.Now().Add(writeTimeout)) //nolint:errcheck
 							}
 							err = (*w).WriteMPEG4AudioLATM(
 								track,
@@ -364,7 +364,7 @@ func FromStream(
 							}
 
 							if ds != nil {
-								ds.SetWriteDeadline(time.Now().Add(writeTimeout))
+								ds.SetWriteDeadline(time.Now().Add(writeTimeout)) //nolint:errcheck
 							}
 							err := (*w).WriteMPEG4AudioLATM(
 								track,
@@ -392,7 +392,7 @@ func FromStream(
 						}
 
 						if ds != nil {
-							ds.SetWriteDeadline(time.Now().Add(writeTimeout))
+							ds.SetWriteDeadline(time.Now().Add(writeTimeout)) //nolint:errcheck
 						}
 						err := (*w).WriteMPEG1Audio(
 							track,
@@ -422,7 +422,7 @@ func FromStream(
 							framePTS := tunit.PTS + int64(i)*ac3.SamplesPerFrame
 
 							if ds != nil {
-								ds.SetWriteDeadline(time.Now().Add(writeTimeout))
+								ds.SetWriteDeadline(time.Now().Add(writeTimeout)) //nolint:errcheck
 							}
 							err := (*w).WriteAC3(
 								track,

@@ -45,16 +45,16 @@ type APISRTServer interface {
 
 // APIWebRTCServer contains methods used by the API and Metrics server.
 type APIWebRTCServer interface {
-    APISessionsList() (*APIWebRTCSessionList, error)
-    APISessionsGet(uuid.UUID) (*APIWebRTCSession, error)
-    APISessionsKick(uuid.UUID) error
+	APISessionsList() (*APIWebRTCSessionList, error)
+	APISessionsGet(uuid.UUID) (*APIWebRTCSession, error)
+	APISessionsKick(uuid.UUID) error
 }
 
 // APIHTTPCStreamServer contains methods used by the API for HTTP continuous stream server.
 type APIHTTPCStreamServer interface {
-    APIConnsList() (*APIHTTPCStreamConnList, error)
-    APIConnsGet(uuid.UUID) (*APIHTTPCStreamConn, error)
-    APIConnsKick(uuid.UUID) error
+	APIConnsList() (*APIHTTPCStreamConnList, error)
+	APIConnsGet(uuid.UUID) (*APIHTTPCStreamConn, error)
+	APIConnsKick(uuid.UUID) error
 }
 
 // APIError is a generic error.
@@ -392,9 +392,9 @@ type APIRecording struct {
 
 // APIRecordingList is a list of recordings.
 type APIRecordingList struct {
-    ItemCount int             `json:"itemCount"`
-    PageCount int             `json:"pageCount"`
-    Items     []*APIRecording `json:"items"`
+	ItemCount int             `json:"itemCount"`
+	PageCount int             `json:"pageCount"`
+	Items     []*APIRecording `json:"items"`
 }
 
 // APIHTTPCStreamConnState is the state of an HTTP continuous stream connection.
@@ -402,23 +402,23 @@ type APIHTTPCStreamConnState string
 
 // states.
 const (
-    APIHTTPCStreamConnStateRead APIHTTPCStreamConnState = "read"
+	APIHTTPCStreamConnStateRead APIHTTPCStreamConnState = "read"
 )
 
 // APIHTTPCStreamConn is an HTTP continuous stream connection (TS/FLV over HTTP).
 type APIHTTPCStreamConn struct {
-    ID         uuid.UUID               `json:"id"`
-    Created    time.Time               `json:"created"`
-    RemoteAddr string                  `json:"remoteAddr"`
-    State      APIHTTPCStreamConnState `json:"state"`
-    Path       string                  `json:"path"`
-    Query      string                  `json:"query"`
-    BytesSent  uint64                  `json:"bytesSent"`
+	ID         uuid.UUID               `json:"id"`
+	Created    time.Time               `json:"created"`
+	RemoteAddr string                  `json:"remoteAddr"`
+	State      APIHTTPCStreamConnState `json:"state"`
+	Path       string                  `json:"path"`
+	Query      string                  `json:"query"`
+	BytesSent  uint64                  `json:"bytesSent"`
 }
 
 // APIHTTPCStreamConnList is a list of HTTP continuous stream connections.
 type APIHTTPCStreamConnList struct {
-    ItemCount int                    `json:"itemCount"`
-    PageCount int                    `json:"pageCount"`
-    Items     []*APIHTTPCStreamConn  `json:"items"`
+	ItemCount int                   `json:"itemCount"`
+	PageCount int                   `json:"pageCount"`
+	Items     []*APIHTTPCStreamConn `json:"items"`
 }

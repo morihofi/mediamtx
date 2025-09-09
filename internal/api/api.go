@@ -89,25 +89,25 @@ type apiParent interface {
 
 // API is an API server.
 type API struct {
-	Address        string
-	Encryption     bool
-	ServerKey      string
-	ServerCert     string
-	AllowOrigin    string
-	TrustedProxies conf.IPNetworks
-	ReadTimeout    conf.Duration
-	Conf           *conf.Conf
-	AuthManager    apiAuthManager
-	PathManager    defs.APIPathManager
-	RTSPServer     defs.APIRTSPServer
-	RTSPSServer    defs.APIRTSPServer
-	RTMPServer     defs.APIRTMPServer
-	RTMPSServer    defs.APIRTMPServer
-    HLSServer      defs.APIHLSServer
-    HTTPCStreamServer defs.APIHTTPCStreamServer
-    WebRTCServer   defs.APIWebRTCServer
-    SRTServer      defs.APISRTServer
-    Parent         apiParent
+	Address           string
+	Encryption        bool
+	ServerKey         string
+	ServerCert        string
+	AllowOrigin       string
+	TrustedProxies    conf.IPNetworks
+	ReadTimeout       conf.Duration
+	Conf              *conf.Conf
+	AuthManager       apiAuthManager
+	PathManager       defs.APIPathManager
+	RTSPServer        defs.APIRTSPServer
+	RTSPSServer       defs.APIRTSPServer
+	RTMPServer        defs.APIRTMPServer
+	RTMPSServer       defs.APIRTMPServer
+	HLSServer         defs.APIHLSServer
+	HTTPCStreamServer defs.APIHTTPCStreamServer
+	WebRTCServer      defs.APIWebRTCServer
+	SRTServer         defs.APISRTServer
+	Parent            apiParent
 
 	httpServer *httpp.Server
 	mutex      sync.RWMutex
@@ -168,17 +168,17 @@ func (a *API) Initialize() error {
 		group.POST("/rtmpconns/kick/:id", a.onRTMPConnsKick)
 	}
 
-    if !interfaceIsEmpty(a.RTMPSServer) {
-        group.GET("/rtmpsconns/list", a.onRTMPSConnsList)
-        group.GET("/rtmpsconns/get/:id", a.onRTMPSConnsGet)
-        group.POST("/rtmpsconns/kick/:id", a.onRTMPSConnsKick)
-    }
+	if !interfaceIsEmpty(a.RTMPSServer) {
+		group.GET("/rtmpsconns/list", a.onRTMPSConnsList)
+		group.GET("/rtmpsconns/get/:id", a.onRTMPSConnsGet)
+		group.POST("/rtmpsconns/kick/:id", a.onRTMPSConnsKick)
+	}
 
-    if !interfaceIsEmpty(a.HTTPCStreamServer) {
-        group.GET("/httpcstreamconns/list", a.onHTTPCStreamConnsList)
-        group.GET("/httpcstreamconns/get/:id", a.onHTTPCStreamConnsGet)
-        group.POST("/httpcstreamconns/kick/:id", a.onHTTPCStreamConnsKick)
-    }
+	if !interfaceIsEmpty(a.HTTPCStreamServer) {
+		group.GET("/httpcstreamconns/list", a.onHTTPCStreamConnsList)
+		group.GET("/httpcstreamconns/get/:id", a.onHTTPCStreamConnsGet)
+		group.POST("/httpcstreamconns/kick/:id", a.onHTTPCStreamConnsKick)
+	}
 
 	if !interfaceIsEmpty(a.WebRTCServer) {
 		group.GET("/webrtcsessions/list", a.onWebRTCSessionsList)
@@ -896,61 +896,61 @@ func (a *API) onRTMPSConnsKick(ctx *gin.Context) {
 }
 
 func (a *API) onHTTPCStreamConnsList(ctx *gin.Context) {
-    data, err := a.HTTPCStreamServer.APIConnsList()
-    if err != nil {
-        a.writeError(ctx, http.StatusInternalServerError, err)
-        return
-    }
+	data, err := a.HTTPCStreamServer.APIConnsList()
+	if err != nil {
+		a.writeError(ctx, http.StatusInternalServerError, err)
+		return
+	}
 
-    data.ItemCount = len(data.Items)
-    pageCount, err := paginate(&data.Items, ctx.Query("itemsPerPage"), ctx.Query("page"))
-    if err != nil {
-        a.writeError(ctx, http.StatusBadRequest, err)
-        return
-    }
-    data.PageCount = pageCount
+	data.ItemCount = len(data.Items)
+	pageCount, err := paginate(&data.Items, ctx.Query("itemsPerPage"), ctx.Query("page"))
+	if err != nil {
+		a.writeError(ctx, http.StatusBadRequest, err)
+		return
+	}
+	data.PageCount = pageCount
 
-    ctx.JSON(http.StatusOK, data)
+	ctx.JSON(http.StatusOK, data)
 }
 
 func (a *API) onHTTPCStreamConnsGet(ctx *gin.Context) {
-    uuid, err := uuid.Parse(ctx.Param("id"))
-    if err != nil {
-        a.writeError(ctx, http.StatusBadRequest, err)
-        return
-    }
+	uuid, err := uuid.Parse(ctx.Param("id"))
+	if err != nil {
+		a.writeError(ctx, http.StatusBadRequest, err)
+		return
+	}
 
-    data, err := a.HTTPCStreamServer.APIConnsGet(uuid)
-    if err != nil {
-        if errors.Is(err, httpcstream.ErrConnNotFound) {
-            a.writeError(ctx, http.StatusNotFound, err)
-        } else {
-            a.writeError(ctx, http.StatusInternalServerError, err)
-        }
-        return
-    }
+	data, err := a.HTTPCStreamServer.APIConnsGet(uuid)
+	if err != nil {
+		if errors.Is(err, httpcstream.ErrConnNotFound) {
+			a.writeError(ctx, http.StatusNotFound, err)
+		} else {
+			a.writeError(ctx, http.StatusInternalServerError, err)
+		}
+		return
+	}
 
-    ctx.JSON(http.StatusOK, data)
+	ctx.JSON(http.StatusOK, data)
 }
 
 func (a *API) onHTTPCStreamConnsKick(ctx *gin.Context) {
-    uuid, err := uuid.Parse(ctx.Param("id"))
-    if err != nil {
-        a.writeError(ctx, http.StatusBadRequest, err)
-        return
-    }
+	uuid, err := uuid.Parse(ctx.Param("id"))
+	if err != nil {
+		a.writeError(ctx, http.StatusBadRequest, err)
+		return
+	}
 
-    err = a.HTTPCStreamServer.APIConnsKick(uuid)
-    if err != nil {
-        if errors.Is(err, httpcstream.ErrConnNotFound) {
-            a.writeError(ctx, http.StatusNotFound, err)
-        } else {
-            a.writeError(ctx, http.StatusInternalServerError, err)
-        }
-        return
-    }
+	err = a.HTTPCStreamServer.APIConnsKick(uuid)
+	if err != nil {
+		if errors.Is(err, httpcstream.ErrConnNotFound) {
+			a.writeError(ctx, http.StatusNotFound, err)
+		} else {
+			a.writeError(ctx, http.StatusInternalServerError, err)
+		}
+		return
+	}
 
-    ctx.Status(http.StatusOK)
+	ctx.Status(http.StatusOK)
 }
 
 func (a *API) onHLSMuxersList(ctx *gin.Context) {

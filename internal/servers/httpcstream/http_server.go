@@ -1,16 +1,14 @@
 package httpcstream
 
 import (
-    "bufio"
-    "errors"
-    "io"
-    "net"
-    "net/http"
-    gopath "path"
-    "strings"
-    "time"
-
-	"github.com/gin-gonic/gin"
+	"bufio"
+	"errors"
+	"io"
+	"net"
+	"net/http"
+	gopath "path"
+	"strings"
+	"time"
 
 	"github.com/bluenviron/mediamtx/internal/auth"
 	"github.com/bluenviron/mediamtx/internal/conf"
@@ -19,6 +17,7 @@ import (
 	"github.com/bluenviron/mediamtx/internal/protocols/flv"
 	"github.com/bluenviron/mediamtx/internal/protocols/httpp"
 	"github.com/bluenviron/mediamtx/internal/protocols/mpegts"
+	"github.com/gin-gonic/gin"
 )
 
 type httpServer struct {
@@ -85,8 +84,71 @@ func (r *httpCStreamReader) Close() {}
 func (r *httpCStreamReader) APIReaderDescribe() defs.APIPathSourceOrReader {
 	return defs.APIPathSourceOrReader{Type: "httpCStream", ID: ""}
 }
+
 func (r *httpCStreamReader) Log(level logger.Level, format string, args ...interface{}) {
 	r.parent.Log(level, format, args...)
+}
+
+// serve handles the common logic for serving either TS or FLV streams.
+func (s *httpServer) serve(
+	ctx *gin.Context,
+	streamPath string,
+	allowedKey string,
+	contentType string,
+	kind string, // "ts" or "flv"
+) {
+	if s.allowed != nil && !s.allowed[allowedKey] {
+		ctx.Writer.WriteHeader(http.StatusNotFound)
+		return
+	}
+
+	r := &httpCStreamReader{parent: s.parent}
+	pa, str, addErr := s.pathManager.AddReader(defs.PathAddReaderReq{
+		Author: r,
+		AccessRequest: defs.PathAccessRequest{
+			Name:     streamPath,
+			Query:    ctx.Request.URL.RawQuery,
+			Proto:    auth.ProtocolHTTPCStream,
+			SkipAuth: true,
+		},
+	})
+	if addErr != nil {
+		ctx.Writer.WriteHeader(http.StatusNotFound)
+		return
+	}
+	defer pa.RemoveReader(defs.PathRemoveReaderReq{Author: r})
+	defer str.RemoveReader(r)
+
+	// register connection for API visibility
+	c := newConn(httpp.RemoteAddr(ctx), streamPath, ctx.Request.URL.RawQuery)
+	s.parent.addConn(c)
+	defer s.parent.removeConn(c)
+
+	ctx.Header("Content-Type", contentType)
+	ctx.Header("Cache-Control", "no-cache")
+	ctx.Status(http.StatusOK)
+
+	// wrap the underlying writer to count bytes
+	crw := &countingResponseWriter{w: ctx.Writer, c: c}
+	bw := bufio.NewWriterSize(crw, 64*1024)
+
+	switch kind {
+	case "ts":
+		_ = mpegts.FromStream(str, r, bw, nil, 0)
+	case "flv":
+		_ = flv.FromStream(str, r, bw, nil, 0)
+	}
+
+	str.StartReader(r)
+	select {
+	case <-ctx.Request.Context().Done():
+		return
+	case <-c.done:
+		return
+	case readErr := <-str.ReaderError(r):
+		_ = readErr
+		return
+	}
 }
 
 func (s *httpServer) onRequest(ctx *gin.Context) {
@@ -102,8 +164,7 @@ func (s *httpServer) onRequest(ctx *gin.Context) {
 	}
 
 	// determine target path and service
-	service := "" // "ts" | "flv"
-	streamPath := ""
+	var service, streamPath string // "ts" | "flv"
 
 	// support both "/<path>/stream.{ext}" and "/<path>.{ext}"
 	base := gopath.Base(pa)
@@ -163,122 +224,30 @@ func (s *httpServer) onRequest(ctx *gin.Context) {
 		return
 	}
 
-    // service gating
-    if service == "ts" {
-		if s.allowed != nil && !s.allowed["ts"] {
-			ctx.Writer.WriteHeader(http.StatusNotFound)
-			return
-		}
-		r := &httpCStreamReader{parent: s.parent}
-		pa, str, err := s.pathManager.AddReader(defs.PathAddReaderReq{
-			Author: r,
-			AccessRequest: defs.PathAccessRequest{
-				Name:     streamPath,
-				Query:    ctx.Request.URL.RawQuery,
-				Proto:    auth.ProtocolHTTPCStream,
-				SkipAuth: true,
-			},
-		})
-		if err != nil {
-			ctx.Writer.WriteHeader(http.StatusNotFound)
-			return
-		}
-		defer pa.RemoveReader(defs.PathRemoveReaderReq{Author: r})
-		defer str.RemoveReader(r)
-
-        // register connection for API visibility
-        c := newConn(httpp.RemoteAddr(ctx), streamPath, ctx.Request.URL.RawQuery)
-        s.parent.addConn(c)
-        defer s.parent.removeConn(c)
-
-        ctx.Header("Content-Type", "video/MP2T")
-        ctx.Header("Cache-Control", "no-cache")
-        ctx.Status(http.StatusOK)
-
-        // wrap the underlying writer to count bytes
-        crw := &countingResponseWriter{w: ctx.Writer, c: c}
-        bw := bufio.NewWriterSize(crw, 64*1024)
-
-        _ = mpegts.FromStream(str, r, bw, nil, 0)
-
-        str.StartReader(r)
-        select {
-        case <-ctx.Request.Context().Done():
-            return
-        case <-c.done:
-            return
-        case err = <-str.ReaderError(r):
-            _ = err
-            return
-        }
-
-	} else if service == "flv" {
-		if s.allowed != nil && !s.allowed["flv"] {
-			ctx.Writer.WriteHeader(http.StatusNotFound)
-			return
-		}
-
-		r := &httpCStreamReader{parent: s.parent}
-		pa, str, err := s.pathManager.AddReader(defs.PathAddReaderReq{
-			Author: r,
-			AccessRequest: defs.PathAccessRequest{
-				Name:     streamPath,
-				Query:    ctx.Request.URL.RawQuery,
-				Proto:    auth.ProtocolHTTPCStream,
-				SkipAuth: true,
-			},
-		})
-		if err != nil {
-			ctx.Writer.WriteHeader(http.StatusNotFound)
-			return
-		}
-		defer pa.RemoveReader(defs.PathRemoveReaderReq{Author: r})
-		defer str.RemoveReader(r)
-
-        // register connection for API visibility
-        c := newConn(httpp.RemoteAddr(ctx), streamPath, ctx.Request.URL.RawQuery)
-        s.parent.addConn(c)
-        defer s.parent.removeConn(c)
-
-        ctx.Header("Content-Type", "video/x-flv")
-        ctx.Header("Cache-Control", "no-cache")
-        ctx.Status(http.StatusOK)
-
-        // wrap the underlying writer to count bytes
-        crw := &countingResponseWriter{w: ctx.Writer, c: c}
-        bw := bufio.NewWriterSize(crw, 64*1024)
-
-        _ = flv.FromStream(str, r, bw, nil, 0)
-
-        str.StartReader(r)
-        select {
-        case <-ctx.Request.Context().Done():
-            return
-        case <-c.done:
-            return
-        case err = <-str.ReaderError(r):
-            _ = err
-            return
-        }
-
+	// service gating
+	switch service {
+	case "ts":
+		s.serve(ctx, streamPath, "ts", "video/MP2T", "ts")
+	case "flv":
+		s.serve(ctx, streamPath, "flv", "video/x-flv", "flv")
+	default:
+		// Not a known endpoint
+		ctx.Writer.WriteHeader(http.StatusNotFound)
 	}
-
-	// Not a known endpoint
-	ctx.Writer.WriteHeader(http.StatusNotFound)
 }
 
 // countingResponseWriter wraps an io.Writer and counts bytes written.
 type countingResponseWriter struct {
-    w io.Writer
-    c *conn
+	w io.Writer
+	c *conn
 }
 
 func (cw *countingResponseWriter) Write(p []byte) (int, error) {
-    n, err := cw.w.Write(p)
-    if n > 0 {
-        cw.c.mutex.Lock()
-        cw.c.bytesSent += uint64(n)
-        cw.c.mutex.Unlock()
-    }
-    return n, err
+	n, err := cw.w.Write(p)
+	if n > 0 {
+		cw.c.mutex.Lock()
+		cw.c.bytesSent += uint64(n)
+		cw.c.mutex.Unlock()
+	}
+	return n, err
 }
