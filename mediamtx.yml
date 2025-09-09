@@ -380,6 +380,9 @@ httpContinuousStreamAllowOrigin: "*"
 # If the server receives a request from one of these entries, IP in logs
 # will be taken from the X-Forwarded-For header.
 httpContinuousStreamTrustedProxies: []
+# Services to expose on HTTP continuous stream server. Available values: "ts", "flv".
+# Default is ["ts", "flv"].
+httpContinuousStreamServices: ["ts", "flv"]
 
 ###############################################
 # Global settings -> WebRTC server

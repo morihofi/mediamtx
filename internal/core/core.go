@@ -608,6 +608,11 @@ func (p *Core) createResources(initial bool) error {
 
     if p.conf.HTTPContinuousStream &&
         p.httpCStreamServer == nil {
+        // build allowed services set
+    	allowed := make(map[string]bool)
+        for _, s := range p.conf.HTTPContinuousStreamServices {
+            allowed[s] = true
+        }
         i := &httpcstream.Server{
             Address:        p.conf.HTTPContinuousStreamAddress,
             Encryption:     p.conf.HTTPContinuousStreamEncryption,
@@ -616,6 +621,7 @@ func (p *Core) createResources(initial bool) error {
             AllowOrigin:    p.conf.HTTPContinuousStreamAllowOrigin,
             TrustedProxies: p.conf.HTTPContinuousStreamTrustedProxies,
             ReadTimeout:    p.conf.ReadTimeout,
+            AllowedServices: allowed,
             PathManager:    p.pathManager,
             Parent:         p,
         }
@@ -980,6 +986,7 @@ func (p *Core) closeResources(newConf *conf.Conf, calledByAPI bool) {
         newConf.HTTPContinuousStreamServerCert != p.conf.HTTPContinuousStreamServerCert ||
         newConf.HTTPContinuousStreamAllowOrigin != p.conf.HTTPContinuousStreamAllowOrigin ||
         !reflect.DeepEqual(newConf.HTTPContinuousStreamTrustedProxies, p.conf.HTTPContinuousStreamTrustedProxies) ||
+        !reflect.DeepEqual(newConf.HTTPContinuousStreamServices, p.conf.HTTPContinuousStreamServices) ||
         newConf.ReadTimeout != p.conf.ReadTimeout ||
         closeLogger || closeAuthManager
 

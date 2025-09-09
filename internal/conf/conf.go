@@ -262,16 +262,17 @@ type Conf struct {
 	HLSPartDuration    Duration   `json:"hlsPartDuration"`
 	HLSSegmentMaxSize  StringSize `json:"hlsSegmentMaxSize"`
 	HLSDirectory       string     `json:"hlsDirectory"`
-    HLSMuxerCloseAfter Duration   `json:"hlsMuxerCloseAfter"`
+	HLSMuxerCloseAfter Duration   `json:"hlsMuxerCloseAfter"`
 
-    // HTTP continuous stream server
-    HTTPContinuousStream               bool       `json:"httpContinuousStream"`
-    HTTPContinuousStreamAddress        string     `json:"httpContinuousStreamAddress"`
-    HTTPContinuousStreamEncryption     bool       `json:"httpContinuousStreamEncryption"`
-    HTTPContinuousStreamServerKey      string     `json:"httpContinuousStreamServerKey"`
-    HTTPContinuousStreamServerCert     string     `json:"httpContinuousStreamServerCert"`
-    HTTPContinuousStreamAllowOrigin    string     `json:"httpContinuousStreamAllowOrigin"`
-    HTTPContinuousStreamTrustedProxies IPNetworks `json:"httpContinuousStreamTrustedProxies"`
+	// HTTP continuous stream server
+	HTTPContinuousStream               bool       `json:"httpContinuousStream"`
+	HTTPContinuousStreamAddress        string     `json:"httpContinuousStreamAddress"`
+	HTTPContinuousStreamEncryption     bool       `json:"httpContinuousStreamEncryption"`
+	HTTPContinuousStreamServerKey      string     `json:"httpContinuousStreamServerKey"`
+	HTTPContinuousStreamServerCert     string     `json:"httpContinuousStreamServerCert"`
+	HTTPContinuousStreamAllowOrigin    string     `json:"httpContinuousStreamAllowOrigin"`
+	HTTPContinuousStreamTrustedProxies IPNetworks `json:"httpContinuousStreamTrustedProxies"`
+	HTTPContinuousStreamServices       []string   `json:"httpContinuousStreamServices"`
 
 	// WebRTC server
 	WebRTC                      bool             `json:"webrtc"`
@@ -417,7 +418,7 @@ func (conf *Conf) setDefaults() {
 	conf.HTTPContinuousStreamServerCert = "server.crt"
 	conf.HTTPContinuousStreamAllowOrigin = "*"
 	conf.HTTPContinuousStreamTrustedProxies = IPNetworks{}
-	
+	conf.HTTPContinuousStreamServices = []string{"ts", "flv"}
 
 	// WebRTC server
 	conf.WebRTC = true
@@ -676,6 +677,17 @@ func (conf *Conf) Validate(l logger.Writer) error {
 	if conf.HLSDisable != nil {
 		l.Log(logger.Warn, "parameter 'hlsDisable' is deprecated and has been replaced with 'hls'")
 		conf.HLS = !*conf.HLSDisable
+	}
+
+	// HTTP continuous stream
+
+	if len(conf.HTTPContinuousStreamServices) == 0 {
+		conf.HTTPContinuousStreamServices = []string{"ts", "flv"}
+	}
+	for _, s := range conf.HTTPContinuousStreamServices {
+		if s != "ts" && s != "flv" {
+			return fmt.Errorf("invalid value in 'httpContinuousStreamServices': %s", s)
+		}
 	}
 
 	// WebRTC
