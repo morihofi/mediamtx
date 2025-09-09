@@ -28,18 +28,18 @@ const (
 )
 
 func isHTTPRequest(r *Request) bool {
-	switch r.Action {
-	case conf.AuthActionPlayback, conf.AuthActionAPI,
-		conf.AuthActionMetrics, conf.AuthActionPprof:
-		return true
-	}
+    switch r.Action {
+    case conf.AuthActionPlayback, conf.AuthActionAPI,
+        conf.AuthActionMetrics, conf.AuthActionPprof:
+        return true
+    }
 
-	switch r.Protocol {
-	case ProtocolHLS, ProtocolWebRTC:
-		return true
-	}
+    switch r.Protocol {
+    case ProtocolHLS, ProtocolWebRTC, ProtocolHTTPCStream:
+        return true
+    }
 
-	return false
+    return false
 }
 
 // Error is a authentication error.

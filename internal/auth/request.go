@@ -12,11 +12,12 @@ type Protocol string
 
 // protocols.
 const (
-	ProtocolRTSP   Protocol = "rtsp"
-	ProtocolRTMP   Protocol = "rtmp"
-	ProtocolHLS    Protocol = "hls"
-	ProtocolWebRTC Protocol = "webrtc"
-	ProtocolSRT    Protocol = "srt"
+	ProtocolRTSP        Protocol = "rtsp"
+	ProtocolRTMP        Protocol = "rtmp"
+	ProtocolHLS         Protocol = "hls"
+	ProtocolWebRTC      Protocol = "webrtc"
+	ProtocolSRT         Protocol = "srt"
+	ProtocolHTTPCStream Protocol = "httpcstream"
 )
 
 // Request is an authentication request.

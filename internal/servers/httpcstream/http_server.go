@@ -134,13 +134,13 @@ func (s *httpServer) onRequest(ctx *gin.Context) {
 
 	streamPath = strings.TrimSuffix(streamPath, "/")
 
-	// auth like HLS
+	// authenticate using the HTTP continuous streaming protocol
 	_, err := s.pathManager.FindPathConf(defs.PathFindPathConfReq{
 		AccessRequest: defs.PathAccessRequest{
 			Name:        streamPath,
 			Query:       ctx.Request.URL.RawQuery,
 			Publish:     false,
-			Proto:       auth.ProtocolHLS,
+			Proto:       auth.ProtocolHTTPCStream,
 			Credentials: httpp.Credentials(ctx.Request),
 			IP:          net.ParseIP(ctx.ClientIP()),
 		},
@@ -174,7 +174,7 @@ func (s *httpServer) onRequest(ctx *gin.Context) {
 			AccessRequest: defs.PathAccessRequest{
 				Name:     streamPath,
 				Query:    ctx.Request.URL.RawQuery,
-				Proto:    auth.ProtocolHLS,
+				Proto:    auth.ProtocolHTTPCStream,
 				SkipAuth: true,
 			},
 		})
@@ -213,7 +213,7 @@ func (s *httpServer) onRequest(ctx *gin.Context) {
 			AccessRequest: defs.PathAccessRequest{
 				Name:     streamPath,
 				Query:    ctx.Request.URL.RawQuery,
-				Proto:    auth.ProtocolHLS,
+				Proto:    auth.ProtocolHTTPCStream,
 				SkipAuth: true,
 			},
 		})
@@ -239,7 +239,7 @@ func (s *httpServer) onRequest(ctx *gin.Context) {
 			_ = err
 			return
 		}
-		return
+
 	}
 
 	// Not a known endpoint

@@ -9,6 +9,7 @@ import (
     "github.com/bluenviron/gortsplib/v4/pkg/description"
     "github.com/stretchr/testify/require"
 
+    "github.com/bluenviron/mediamtx/internal/auth"
     "github.com/bluenviron/mediamtx/internal/conf"
     "github.com/bluenviron/mediamtx/internal/defs"
     "github.com/bluenviron/mediamtx/internal/externalcmd"
@@ -85,9 +86,11 @@ func TestHTTPFLVStatus(t *testing.T) {
 
     pm := &dummyPathManager{
         findPathConfImpl: func(req defs.PathFindPathConfReq) (*conf.Path, error) {
+            require.Equal(t, auth.ProtocolHTTPCStream, req.AccessRequest.Proto)
             return &conf.Path{}, nil
         },
         addReaderImpl: func(req defs.PathAddReaderReq) (defs.Path, *stream.Stream, error) {
+            require.True(t, req.AccessRequest.SkipAuth)
             return &dummyPath{}, strm, nil
         },
     }
@@ -143,9 +146,11 @@ func TestHTTPFLVStatusPathWithExt(t *testing.T) {
 
     pm := &dummyPathManager{
         findPathConfImpl: func(req defs.PathFindPathConfReq) (*conf.Path, error) {
+            require.Equal(t, auth.ProtocolHTTPCStream, req.AccessRequest.Proto)
             return &conf.Path{}, nil
         },
         addReaderImpl: func(req defs.PathAddReaderReq) (defs.Path, *stream.Stream, error) {
+            require.True(t, req.AccessRequest.SkipAuth)
             return &dummyPath{}, strm, nil
         },
     }
@@ -201,9 +206,11 @@ func TestHTTPTSStatusPathWithExt(t *testing.T) {
 
     pm := &dummyPathManager{
         findPathConfImpl: func(req defs.PathFindPathConfReq) (*conf.Path, error) {
+            require.Equal(t, auth.ProtocolHTTPCStream, req.AccessRequest.Proto)
             return &conf.Path{}, nil
         },
         addReaderImpl: func(req defs.PathAddReaderReq) (defs.Path, *stream.Stream, error) {
+            require.True(t, req.AccessRequest.SkipAuth)
             return &dummyPath{}, strm, nil
         },
     }
