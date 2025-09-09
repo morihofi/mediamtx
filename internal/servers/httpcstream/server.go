@@ -2,13 +2,16 @@
 package httpcstream
 
 import (
-	"context"
-	"sync"
+    "context"
+    "fmt"
+    "sync"
 
-	"github.com/bluenviron/mediamtx/internal/conf"
-	"github.com/bluenviron/mediamtx/internal/defs"
-	"github.com/bluenviron/mediamtx/internal/logger"
-	"github.com/bluenviron/mediamtx/internal/stream"
+    "github.com/google/uuid"
+
+    "github.com/bluenviron/mediamtx/internal/conf"
+    "github.com/bluenviron/mediamtx/internal/defs"
+    "github.com/bluenviron/mediamtx/internal/logger"
+    "github.com/bluenviron/mediamtx/internal/stream"
 )
 
 type serverPathManager interface {
@@ -33,7 +36,11 @@ type Server struct {
 	ctxCancel func()
 	wg        sync.WaitGroup
 
-	http *httpServer
+    http *httpServer
+
+    // connections tracking
+    mutex sync.RWMutex
+    conns map[*conn]struct{}
 }
 
 // Initialize starts the server.
@@ -53,12 +60,13 @@ func (s *Server) Initialize() error {
 		pathManager:    s.PathManager,
 		parent:         s,
 	}
-	if err := s.http.initialize(); err != nil {
-		cancel()
-		return err
-	}
-	s.Log(logger.Info, "listener opened on "+s.Address)
-	return nil
+    if err := s.http.initialize(); err != nil {
+        cancel()
+        return err
+    }
+    s.conns = make(map[*conn]struct{})
+    s.Log(logger.Info, "listener opened on "+s.Address)
+    return nil
 }
 
 // Log implements logger.Writer.
@@ -70,7 +78,68 @@ func (s *Server) Log(level logger.Level, format string, args ...interface{}) {
 func (s *Server) Close() {
 	s.Log(logger.Info, "listener is closing")
 	s.ctxCancel()
-	if s.http != nil {
-		s.http.close()
-	}
+    if s.http != nil {
+        s.http.close()
+    }
+}
+
+// addConn registers a connection.
+func (s *Server) addConn(c *conn) {
+    s.mutex.Lock()
+    s.conns[c] = struct{}{}
+    s.mutex.Unlock()
+}
+
+// removeConn unregisters a connection.
+func (s *Server) removeConn(c *conn) {
+    s.mutex.Lock()
+    delete(s.conns, c)
+    s.mutex.Unlock()
+}
+
+// findConnByUUID finds a connection by UUID.
+func (s *Server) findConnByUUID(id uuid.UUID) *conn {
+    s.mutex.RLock()
+    defer s.mutex.RUnlock()
+    for c := range s.conns {
+        if c.uuid == id {
+            return c
+        }
+    }
+    return nil
+}
+
+// ErrConnNotFound is returned when a connection is not found.
+var ErrConnNotFound = fmt.Errorf("connection not found")
+
+// APIConnsList is called by api.
+func (s *Server) APIConnsList() (*defs.APIHTTPCStreamConnList, error) {
+    s.mutex.RLock()
+    defer s.mutex.RUnlock()
+    data := &defs.APIHTTPCStreamConnList{Items: []*defs.APIHTTPCStreamConn{}}
+    for c := range s.conns {
+        data.Items = append(data.Items, c.apiItem())
+    }
+    return data, nil
+}
+
+// APIConnsGet is called by api.
+func (s *Server) APIConnsGet(id uuid.UUID) (*defs.APIHTTPCStreamConn, error) {
+    c := s.findConnByUUID(id)
+    if c == nil {
+        return nil, ErrConnNotFound
+    }
+    return c.apiItem(), nil
+}
+
+// APIConnsKick is called by api.
+func (s *Server) APIConnsKick(id uuid.UUID) error {
+    c := s.findConnByUUID(id)
+    if c == nil {
+        return ErrConnNotFound
+    }
+    // remove first to avoid re-entrancy issues
+    s.removeConn(c)
+    c.Close()
+    return nil
 }

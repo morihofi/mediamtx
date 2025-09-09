@@ -30,8 +30,8 @@ import (
 	"github.com/bluenviron/mediamtx/internal/recordcleaner"
 	"github.com/bluenviron/mediamtx/internal/rlimit"
 	"github.com/bluenviron/mediamtx/internal/servers/hls"
-    "github.com/bluenviron/mediamtx/internal/servers/httpcstream"
-    "github.com/bluenviron/mediamtx/internal/servers/rtmp"
+	"github.com/bluenviron/mediamtx/internal/servers/httpcstream"
+	"github.com/bluenviron/mediamtx/internal/servers/rtmp"
 	"github.com/bluenviron/mediamtx/internal/servers/rtsp"
 	"github.com/bluenviron/mediamtx/internal/servers/srt"
 	"github.com/bluenviron/mediamtx/internal/servers/webrtc"
@@ -78,28 +78,28 @@ func getRTPMaxPayloadSize(udpMaxPayloadSize int, rtspEncryption conf.Encryption)
 
 // Core is an instance of MediaMTX.
 type Core struct {
-	ctx             context.Context
-	ctxCancel       func()
-	confPath        string
-	conf            *conf.Conf
-	logger          *logger.Logger
-	externalCmdPool *externalcmd.Pool
-	authManager     *auth.Manager
-	metrics         *metrics.Metrics
-	pprof           *pprof.PPROF
-	recordCleaner   *recordcleaner.Cleaner
-	playbackServer  *playback.Server
-	pathManager     *pathManager
-	rtspServer      *rtsp.Server
-	rtspsServer     *rtsp.Server
-	rtmpServer      *rtmp.Server
-	rtmpsServer     *rtmp.Server
-	hlsServer       *hls.Server
-	webRTCServer    *webrtc.Server
-	srtServer       *srt.Server
-    httpCStreamServer    *httpcstream.Server
-	api             *api.API
-	confWatcher     *confwatcher.ConfWatcher
+	ctx               context.Context
+	ctxCancel         func()
+	confPath          string
+	conf              *conf.Conf
+	logger            *logger.Logger
+	externalCmdPool   *externalcmd.Pool
+	authManager       *auth.Manager
+	metrics           *metrics.Metrics
+	pprof             *pprof.PPROF
+	recordCleaner     *recordcleaner.Cleaner
+	playbackServer    *playback.Server
+	pathManager       *pathManager
+	rtspServer        *rtsp.Server
+	rtspsServer       *rtsp.Server
+	rtmpServer        *rtmp.Server
+	rtmpsServer       *rtmp.Server
+	hlsServer         *hls.Server
+	webRTCServer      *webrtc.Server
+	srtServer         *srt.Server
+	httpCStreamServer *httpcstream.Server
+	api               *api.API
+	confWatcher       *confwatcher.ConfWatcher
 
 	// in
 	chAPIConfigSet chan *conf.Conf
@@ -606,54 +606,54 @@ func (p *Core) createResources(initial bool) error {
 		p.srtServer = i
 	}
 
-    if p.conf.HTTPContinuousStream &&
-        p.httpCStreamServer == nil {
-        // build allowed services set
-    	allowed := make(map[string]bool)
-        for _, s := range p.conf.HTTPContinuousStreamServices {
-            allowed[s] = true
-        }
-        i := &httpcstream.Server{
-            Address:        p.conf.HTTPContinuousStreamAddress,
-            Encryption:     p.conf.HTTPContinuousStreamEncryption,
-            ServerKey:      p.conf.HTTPContinuousStreamServerKey,
-            ServerCert:     p.conf.HTTPContinuousStreamServerCert,
-            AllowOrigin:    p.conf.HTTPContinuousStreamAllowOrigin,
-            TrustedProxies: p.conf.HTTPContinuousStreamTrustedProxies,
-            ReadTimeout:    p.conf.ReadTimeout,
-            AllowedServices: allowed,
-            PathManager:    p.pathManager,
-            Parent:         p,
-        }
-        err = i.Initialize()
-        if err != nil {
-            return err
-        }
-        p.httpCStreamServer = i
-    }
+	if p.conf.HTTPContinuousStream &&
+		p.httpCStreamServer == nil {
+		// build allowed services set
+		allowed := make(map[string]bool)
+		for _, s := range p.conf.HTTPContinuousStreamServices {
+			allowed[s] = true
+		}
+		i := &httpcstream.Server{
+			Address:         p.conf.HTTPContinuousStreamAddress,
+			Encryption:      p.conf.HTTPContinuousStreamEncryption,
+			ServerKey:       p.conf.HTTPContinuousStreamServerKey,
+			ServerCert:      p.conf.HTTPContinuousStreamServerCert,
+			AllowOrigin:     p.conf.HTTPContinuousStreamAllowOrigin,
+			TrustedProxies:  p.conf.HTTPContinuousStreamTrustedProxies,
+			ReadTimeout:     p.conf.ReadTimeout,
+			AllowedServices: allowed,
+			PathManager:     p.pathManager,
+			Parent:          p,
+		}
+		err = i.Initialize()
+		if err != nil {
+			return err
+		}
+		p.httpCStreamServer = i
+	}
 
 	if p.conf.API &&
 		p.api == nil {
 		i := &api.API{
-			Address:        p.conf.APIAddress,
-			Encryption:     p.conf.APIEncryption,
-			ServerKey:      p.conf.APIServerKey,
-			ServerCert:     p.conf.APIServerCert,
-			AllowOrigin:    p.conf.APIAllowOrigin,
-			TrustedProxies: p.conf.APITrustedProxies,
-			ReadTimeout:    p.conf.ReadTimeout,
-			Conf:           p.conf,
-			AuthManager:    p.authManager,
-			PathManager:    p.pathManager,
-			RTSPServer:     p.rtspServer,
-			RTSPSServer:    p.rtspsServer,
-			RTMPServer:     p.rtmpServer,
-			RTMPSServer:    p.rtmpsServer,
-			HLSServer:      p.hlsServer,
-			WebRTCServer:   p.webRTCServer,
-			// HTTP-TS server not exposed in API yet
-			SRTServer:      p.srtServer,
-			Parent:         p,
+			Address:           p.conf.APIAddress,
+			Encryption:        p.conf.APIEncryption,
+			ServerKey:         p.conf.APIServerKey,
+			ServerCert:        p.conf.APIServerCert,
+			AllowOrigin:       p.conf.APIAllowOrigin,
+			TrustedProxies:    p.conf.APITrustedProxies,
+			ReadTimeout:       p.conf.ReadTimeout,
+			Conf:              p.conf,
+			AuthManager:       p.authManager,
+			PathManager:       p.pathManager,
+			RTSPServer:        p.rtspServer,
+			RTSPSServer:       p.rtspsServer,
+			RTMPServer:        p.rtmpServer,
+			RTMPSServer:       p.rtmpsServer,
+			HLSServer:         p.hlsServer,
+			HTTPCStreamServer: p.httpCStreamServer,
+			WebRTCServer:      p.webRTCServer,
+			SRTServer:         p.srtServer,
+			Parent:            p,
 		}
 		err = i.Initialize()
 		if err != nil {
@@ -978,22 +978,22 @@ func (p *Core) closeResources(newConf *conf.Conf, calledByAPI bool) {
 		p.metrics = nil
 	}
 
-    closeHTTPCStream := newConf == nil ||
-        newConf.HTTPContinuousStream != p.conf.HTTPContinuousStream ||
-        newConf.HTTPContinuousStreamAddress != p.conf.HTTPContinuousStreamAddress ||
-        newConf.HTTPContinuousStreamEncryption != p.conf.HTTPContinuousStreamEncryption ||
-        newConf.HTTPContinuousStreamServerKey != p.conf.HTTPContinuousStreamServerKey ||
-        newConf.HTTPContinuousStreamServerCert != p.conf.HTTPContinuousStreamServerCert ||
-        newConf.HTTPContinuousStreamAllowOrigin != p.conf.HTTPContinuousStreamAllowOrigin ||
-        !reflect.DeepEqual(newConf.HTTPContinuousStreamTrustedProxies, p.conf.HTTPContinuousStreamTrustedProxies) ||
-        !reflect.DeepEqual(newConf.HTTPContinuousStreamServices, p.conf.HTTPContinuousStreamServices) ||
-        newConf.ReadTimeout != p.conf.ReadTimeout ||
-        closeLogger || closeAuthManager
+	closeHTTPCStream := newConf == nil ||
+		newConf.HTTPContinuousStream != p.conf.HTTPContinuousStream ||
+		newConf.HTTPContinuousStreamAddress != p.conf.HTTPContinuousStreamAddress ||
+		newConf.HTTPContinuousStreamEncryption != p.conf.HTTPContinuousStreamEncryption ||
+		newConf.HTTPContinuousStreamServerKey != p.conf.HTTPContinuousStreamServerKey ||
+		newConf.HTTPContinuousStreamServerCert != p.conf.HTTPContinuousStreamServerCert ||
+		newConf.HTTPContinuousStreamAllowOrigin != p.conf.HTTPContinuousStreamAllowOrigin ||
+		!reflect.DeepEqual(newConf.HTTPContinuousStreamTrustedProxies, p.conf.HTTPContinuousStreamTrustedProxies) ||
+		!reflect.DeepEqual(newConf.HTTPContinuousStreamServices, p.conf.HTTPContinuousStreamServices) ||
+		newConf.ReadTimeout != p.conf.ReadTimeout ||
+		closeLogger || closeAuthManager
 
-    if closeHTTPCStream && p.httpCStreamServer != nil {
-        p.httpCStreamServer.Close()
-        p.httpCStreamServer = nil
-    }
+	if closeHTTPCStream && p.httpCStreamServer != nil {
+		p.httpCStreamServer.Close()
+		p.httpCStreamServer = nil
+	}
 
 	if closeAuthManager && p.authManager != nil {
 		p.authManager = nil

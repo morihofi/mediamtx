@@ -1127,6 +1127,40 @@ components:
           items:
             $ref: '#/components/schemas/WebRTCSession'
 
+    HTTPCStreamConn:
+      type: object
+      properties:
+        id:
+          type: string
+        created:
+          type: string
+        remoteAddr:
+          type: string
+        state:
+          type: string
+          enum: [read]
+        path:
+          type: string
+        query:
+          type: string
+        bytesSent:
+          type: integer
+          format: int64
+
+    HTTPCStreamConnList:
+      type: object
+      properties:
+        pageCount:
+          type: integer
+          format: int64
+        itemCount:
+          type: integer
+          format: int64
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/HTTPCStreamConn'
+
 paths:
 
   /v3/auth/jwks/refresh:
@@ -2461,6 +2495,119 @@ paths:
                 $ref: '#/components/schemas/Error'
         '404':
           description: session not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /v3/httpcstreamconns/list:
+    get:
+      operationId: httpcstreamConnsList
+      tags: [HTTP Continuous Stream]
+      summary: returns all HTTP continuous-stream connections.
+      description: ''
+      parameters:
+      - name: page
+        in: query
+        description: page number.
+        schema:
+          type: integer
+          default: 0
+      - name: itemsPerPage
+        in: query
+        description: items per page.
+        schema:
+          type: integer
+          default: 100
+      responses:
+        '200':
+          description: the request was successful.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPCStreamConnList'
+        '400':
+          description: invalid request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /v3/httpcstreamconns/get/{id}:
+    get:
+      operationId: httpcstreamConnsGet
+      tags: [HTTP Continuous Stream]
+      summary: returns an HTTP continuous-stream connection.
+      description: ''
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: ID of the connection.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: the request was successful.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPCStreamConn'
+        '400':
+          description: invalid request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: connection not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: server error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /v3/httpcstreamconns/kick/{id}:
+    post:
+      operationId: httpcstreamConnsKick
+      tags: [HTTP Continuous Stream]
+      summary: kicks out an HTTP continuous-stream connection from the server.
+      description: ''
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: ID of the connection.
+        schema:
+          type: string
+      responses:
+        '200':
+          description: the request was successful.
+        '400':
+          description: invalid request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: connection not found.
           content:
             application/json:
               schema:
