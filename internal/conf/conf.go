@@ -262,7 +262,16 @@ type Conf struct {
 	HLSPartDuration    Duration   `json:"hlsPartDuration"`
 	HLSSegmentMaxSize  StringSize `json:"hlsSegmentMaxSize"`
 	HLSDirectory       string     `json:"hlsDirectory"`
-	HLSMuxerCloseAfter Duration   `json:"hlsMuxerCloseAfter"`
+    HLSMuxerCloseAfter Duration   `json:"hlsMuxerCloseAfter"`
+
+    // HTTP continuous stream server
+    HTTPContinuousStream               bool       `json:"httpContinuousStream"`
+    HTTPContinuousStreamAddress        string     `json:"httpContinuousStreamAddress"`
+    HTTPContinuousStreamEncryption     bool       `json:"httpContinuousStreamEncryption"`
+    HTTPContinuousStreamServerKey      string     `json:"httpContinuousStreamServerKey"`
+    HTTPContinuousStreamServerCert     string     `json:"httpContinuousStreamServerCert"`
+    HTTPContinuousStreamAllowOrigin    string     `json:"httpContinuousStreamAllowOrigin"`
+    HTTPContinuousStreamTrustedProxies IPNetworks `json:"httpContinuousStreamTrustedProxies"`
 
 	// WebRTC server
 	WebRTC                      bool             `json:"webrtc"`
@@ -400,6 +409,15 @@ func (conf *Conf) setDefaults() {
 	conf.HLSPartDuration = 200 * Duration(time.Millisecond)
 	conf.HLSSegmentMaxSize = 50 * 1024 * 1024
 	conf.HLSMuxerCloseAfter = 60 * Duration(time.Second)
+
+	// HTTP continuous stream server
+	conf.HTTPContinuousStream = true
+	conf.HTTPContinuousStreamAddress = ":8891"
+	conf.HTTPContinuousStreamServerKey = "server.key"
+	conf.HTTPContinuousStreamServerCert = "server.crt"
+	conf.HTTPContinuousStreamAllowOrigin = "*"
+	conf.HTTPContinuousStreamTrustedProxies = IPNetworks{}
+	
 
 	// WebRTC server
 	conf.WebRTC = true

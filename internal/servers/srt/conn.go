@@ -297,7 +297,7 @@ func (c *conn) runRead(streamID *streamID) error {
 
 	bw := bufio.NewWriterSize(sconn, srtMaxPayloadSize(c.udpMaxPayloadSize))
 
-	err = mpegts.FromStream(stream, c, bw, sconn, time.Duration(c.writeTimeout))
+    err = mpegts.FromStream(stream, c, bw, sconn, time.Duration(c.writeTimeout))
 	if err != nil {
 		return err
 	}

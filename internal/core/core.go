@@ -30,7 +30,8 @@ import (
 	"github.com/bluenviron/mediamtx/internal/recordcleaner"
 	"github.com/bluenviron/mediamtx/internal/rlimit"
 	"github.com/bluenviron/mediamtx/internal/servers/hls"
-	"github.com/bluenviron/mediamtx/internal/servers/rtmp"
+    "github.com/bluenviron/mediamtx/internal/servers/httpcstream"
+    "github.com/bluenviron/mediamtx/internal/servers/rtmp"
 	"github.com/bluenviron/mediamtx/internal/servers/rtsp"
 	"github.com/bluenviron/mediamtx/internal/servers/srt"
 	"github.com/bluenviron/mediamtx/internal/servers/webrtc"
@@ -96,6 +97,7 @@ type Core struct {
 	hlsServer       *hls.Server
 	webRTCServer    *webrtc.Server
 	srtServer       *srt.Server
+    httpCStreamServer    *httpcstream.Server
 	api             *api.API
 	confWatcher     *confwatcher.ConfWatcher
 
@@ -604,6 +606,26 @@ func (p *Core) createResources(initial bool) error {
 		p.srtServer = i
 	}
 
+    if p.conf.HTTPContinuousStream &&
+        p.httpCStreamServer == nil {
+        i := &httpcstream.Server{
+            Address:        p.conf.HTTPContinuousStreamAddress,
+            Encryption:     p.conf.HTTPContinuousStreamEncryption,
+            ServerKey:      p.conf.HTTPContinuousStreamServerKey,
+            ServerCert:     p.conf.HTTPContinuousStreamServerCert,
+            AllowOrigin:    p.conf.HTTPContinuousStreamAllowOrigin,
+            TrustedProxies: p.conf.HTTPContinuousStreamTrustedProxies,
+            ReadTimeout:    p.conf.ReadTimeout,
+            PathManager:    p.pathManager,
+            Parent:         p,
+        }
+        err = i.Initialize()
+        if err != nil {
+            return err
+        }
+        p.httpCStreamServer = i
+    }
+
 	if p.conf.API &&
 		p.api == nil {
 		i := &api.API{
@@ -623,6 +645,7 @@ func (p *Core) createResources(initial bool) error {
 			RTMPSServer:    p.rtmpsServer,
 			HLSServer:      p.hlsServer,
 			WebRTCServer:   p.webRTCServer,
+			// HTTP-TS server not exposed in API yet
 			SRTServer:      p.srtServer,
 			Parent:         p,
 		}
@@ -948,6 +971,22 @@ func (p *Core) closeResources(newConf *conf.Conf, calledByAPI bool) {
 		p.metrics.Close()
 		p.metrics = nil
 	}
+
+    closeHTTPCStream := newConf == nil ||
+        newConf.HTTPContinuousStream != p.conf.HTTPContinuousStream ||
+        newConf.HTTPContinuousStreamAddress != p.conf.HTTPContinuousStreamAddress ||
+        newConf.HTTPContinuousStreamEncryption != p.conf.HTTPContinuousStreamEncryption ||
+        newConf.HTTPContinuousStreamServerKey != p.conf.HTTPContinuousStreamServerKey ||
+        newConf.HTTPContinuousStreamServerCert != p.conf.HTTPContinuousStreamServerCert ||
+        newConf.HTTPContinuousStreamAllowOrigin != p.conf.HTTPContinuousStreamAllowOrigin ||
+        !reflect.DeepEqual(newConf.HTTPContinuousStreamTrustedProxies, p.conf.HTTPContinuousStreamTrustedProxies) ||
+        newConf.ReadTimeout != p.conf.ReadTimeout ||
+        closeLogger || closeAuthManager
+
+    if closeHTTPCStream && p.httpCStreamServer != nil {
+        p.httpCStreamServer.Close()
+        p.httpCStreamServer = nil
+    }
 
 	if closeAuthManager && p.authManager != nil {
 		p.authManager = nil

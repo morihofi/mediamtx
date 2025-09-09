@@ -1,21 +1,21 @@
 package hls
 
 import (
-	_ "embed"
-	"errors"
-	"net"
-	"net/http"
-	gopath "path"
-	"strings"
-	"time"
+    _ "embed"
+    "errors"
+    "net"
+    "net/http"
+    gopath "path"
+    "strings"
+    "time"
 
-	"github.com/gin-gonic/gin"
+    "github.com/gin-gonic/gin"
 
-	"github.com/bluenviron/mediamtx/internal/auth"
-	"github.com/bluenviron/mediamtx/internal/conf"
-	"github.com/bluenviron/mediamtx/internal/defs"
-	"github.com/bluenviron/mediamtx/internal/logger"
-	"github.com/bluenviron/mediamtx/internal/protocols/httpp"
+    "github.com/bluenviron/mediamtx/internal/auth"
+    "github.com/bluenviron/mediamtx/internal/conf"
+    "github.com/bluenviron/mediamtx/internal/defs"
+    "github.com/bluenviron/mediamtx/internal/logger"
+    "github.com/bluenviron/mediamtx/internal/protocols/httpp"
 )
 
 //go:generate go run ./hlsjsdownloader
@@ -182,7 +182,7 @@ func (s *httpServer) onRequest(ctx *gin.Context) {
 		ctx.Writer.WriteHeader(http.StatusOK)
 		ctx.Writer.Write(hlsIndex)
 
-	default:
+    default:
 		var mux *muxer
 		mux, err = s.parent.getMuxer(serverGetMuxerReq{
 			path:           dir,

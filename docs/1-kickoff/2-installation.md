@@ -43,6 +43,7 @@ docker run --rm -it \
 -p 8889:8889 \
 -p 8890:8890/udp \
 -p 8189:8189/udp \
+-p 8891:8891
 bluenviron/mediamtx
 ```
 

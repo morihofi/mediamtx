@@ -11,8 +11,7 @@ import (
 	"github.com/bluenviron/mediacommon/v2/pkg/codecs/h264"
 	"github.com/bluenviron/mediacommon/v2/pkg/codecs/h265"
 	"github.com/bluenviron/mediacommon/v2/pkg/codecs/mpeg4audio"
-	mcmpegts "github.com/bluenviron/mediacommon/v2/pkg/formats/mpegts"
-	srt "github.com/datarhei/gosrt"
+    mcmpegts "github.com/bluenviron/mediacommon/v2/pkg/formats/mpegts"
 
 	"github.com/bluenviron/mediamtx/internal/logger"
 	"github.com/bluenviron/mediamtx/internal/stream"
@@ -26,12 +25,17 @@ func multiplyAndDivide(v, m, d int64) int64 {
 }
 
 // FromStream maps a MediaMTX stream to a MPEG-TS writer.
+// deadlineSetter abstracts SetWriteDeadline for different transports (SRT, TCP).
+type deadlineSetter interface {
+    SetWriteDeadline(time.Time) error
+}
+
 func FromStream(
-	strea *stream.Stream,
-	reader stream.Reader,
-	bw *bufio.Writer,
-	sconn srt.Conn,
-	writeTimeout time.Duration,
+    strea *stream.Stream,
+    reader stream.Reader,
+    bw *bufio.Writer,
+    ds deadlineSetter,
+    writeTimeout time.Duration,
 ) error {
 	var w *mcmpegts.Writer
 	var tracks []*mcmpegts.Track
@@ -84,7 +88,9 @@ func FromStream(
 							return err
 						}
 
-						sconn.SetWriteDeadline(time.Now().Add(writeTimeout))
+						if ds != nil {
+							ds.SetWriteDeadline(time.Now().Add(writeTimeout))
+						}
 						err = (*w).WriteH265(
 							track,
 							tunit.PTS, // no conversion is needed since clock rate is 90khz in both MPEG-TS and RTSP
@@ -127,7 +133,9 @@ func FromStream(
 							return err
 						}
 
-						sconn.SetWriteDeadline(time.Now().Add(writeTimeout))
+						if ds != nil {
+							ds.SetWriteDeadline(time.Now().Add(writeTimeout))
+						}
 						err = (*w).WriteH264(
 							track,
 							tunit.PTS, // no conversion is needed since clock rate is 90khz in both MPEG-TS and RTSP
@@ -163,7 +171,9 @@ func FromStream(
 						}
 						lastPTS = tunit.PTS
 
-						sconn.SetWriteDeadline(time.Now().Add(writeTimeout))
+						if ds != nil {
+							ds.SetWriteDeadline(time.Now().Add(writeTimeout))
+						}
 						err := (*w).WriteMPEG4Video(
 							track,
 							tunit.PTS, // no conversion is needed since clock rate is 90khz in both MPEG-TS and RTSP
@@ -198,7 +208,9 @@ func FromStream(
 						}
 						lastPTS = tunit.PTS
 
-						sconn.SetWriteDeadline(time.Now().Add(writeTimeout))
+						if ds != nil {
+							ds.SetWriteDeadline(time.Now().Add(writeTimeout))
+						}
 						err := (*w).WriteMPEG1Video(
 							track,
 							tunit.PTS, // no conversion is needed since clock rate is 90khz in both MPEG-TS and RTSP
@@ -225,7 +237,9 @@ func FromStream(
 							return nil
 						}
 
-						sconn.SetWriteDeadline(time.Now().Add(writeTimeout))
+						if ds != nil {
+							ds.SetWriteDeadline(time.Now().Add(writeTimeout))
+						}
 						err := (*w).WriteOpus(
 							track,
 							multiplyAndDivide(tunit.PTS, 90000, int64(clockRate)),
@@ -253,7 +267,9 @@ func FromStream(
 							return nil
 						}
 
-						sconn.SetWriteDeadline(time.Now().Add(writeTimeout))
+						if ds != nil {
+							ds.SetWriteDeadline(time.Now().Add(writeTimeout))
+						}
 						err := (*w).WriteKLV(track, multiplyAndDivide(tunit.PTS, 90000, 90000), tunit.Unit)
 						if err != nil {
 							return err
@@ -277,7 +293,9 @@ func FromStream(
 							return nil
 						}
 
-						sconn.SetWriteDeadline(time.Now().Add(writeTimeout))
+						if ds != nil {
+							ds.SetWriteDeadline(time.Now().Add(writeTimeout))
+						}
 						err := (*w).WriteMPEG4Audio(
 							track,
 							multiplyAndDivide(tunit.PTS, 90000, int64(clockRate)),
@@ -321,7 +339,9 @@ func FromStream(
 								return err
 							}
 
-							sconn.SetWriteDeadline(time.Now().Add(writeTimeout))
+							if ds != nil {
+								ds.SetWriteDeadline(time.Now().Add(writeTimeout))
+							}
 							err = (*w).WriteMPEG4AudioLATM(
 								track,
 								multiplyAndDivide(tunit.PTS, 90000, int64(clockRate)),
@@ -343,7 +363,9 @@ func FromStream(
 								return nil
 							}
 
-							sconn.SetWriteDeadline(time.Now().Add(writeTimeout))
+							if ds != nil {
+								ds.SetWriteDeadline(time.Now().Add(writeTimeout))
+							}
 							err := (*w).WriteMPEG4AudioLATM(
 								track,
 								multiplyAndDivide(tunit.PTS, 90000, int64(clockRate)),
@@ -369,7 +391,9 @@ func FromStream(
 							return nil
 						}
 
-						sconn.SetWriteDeadline(time.Now().Add(writeTimeout))
+						if ds != nil {
+							ds.SetWriteDeadline(time.Now().Add(writeTimeout))
+						}
 						err := (*w).WriteMPEG1Audio(
 							track,
 							tunit.PTS, // no conversion is needed since clock rate is 90khz in both MPEG-TS and RTSP
@@ -397,7 +421,9 @@ func FromStream(
 						for i, frame := range tunit.Frames {
 							framePTS := tunit.PTS + int64(i)*ac3.SamplesPerFrame
 
-							sconn.SetWriteDeadline(time.Now().Add(writeTimeout))
+							if ds != nil {
+								ds.SetWriteDeadline(time.Now().Add(writeTimeout))
+							}
 							err := (*w).WriteAC3(
 								track,
 								multiplyAndDivide(framePTS, 90000, int64(clockRate)),
