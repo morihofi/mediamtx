@@ -128,3 +128,119 @@ func TestHTTPFLVStatus(t *testing.T) {
     // validate content type
     require.Equal(t, "video/x-flv", res.Header.Get("Content-Type"))
 }
+
+func TestHTTPFLVStatusPathWithExt(t *testing.T) {
+    desc := &description.Session{Medias: []*description.Media{test.MediaH264, test.MediaMPEG4Audio}}
+    strm := &stream.Stream{
+        WriteQueueSize:     512,
+        RTPMaxPayloadSize:  1450,
+        Desc:               desc,
+        GenerateRTPPackets: true,
+        Parent:             test.NilLogger,
+    }
+    err := strm.Initialize()
+    require.NoError(t, err)
+
+    pm := &dummyPathManager{
+        findPathConfImpl: func(req defs.PathFindPathConfReq) (*conf.Path, error) {
+            return &conf.Path{}, nil
+        },
+        addReaderImpl: func(req defs.PathAddReaderReq) (defs.Path, *stream.Stream, error) {
+            return &dummyPath{}, strm, nil
+        },
+    }
+
+    ln, err := net.Listen("tcp", "127.0.0.1:0")
+    require.NoError(t, err)
+    addr := ln.Addr().String()
+    ln.Close()
+
+    s := &Server{
+        Address:         addr,
+        Encryption:      false,
+        ServerKey:       "",
+        ServerCert:      "",
+        AllowOrigin:     "*",
+        TrustedProxies:  conf.IPNetworks{},
+        ReadTimeout:     conf.Duration(10 * time.Second),
+        AllowedServices: map[string]bool{"flv": true},
+        PathManager:     pm,
+        Parent:          test.NilLogger,
+    }
+    err = s.Initialize()
+    require.NoError(t, err)
+    defer s.Close()
+
+    tr := &http.Transport{}
+    defer tr.CloseIdleConnections()
+    hc := &http.Client{Transport: tr}
+
+    req, err := http.NewRequest(http.MethodGet, "http://"+addr+"/teststream.flv", nil)
+    require.NoError(t, err)
+
+    res, err := hc.Do(req)
+    require.NoError(t, err)
+    defer res.Body.Close()
+    require.Equal(t, http.StatusOK, res.StatusCode)
+
+    // validate content type
+    require.Equal(t, "video/x-flv", res.Header.Get("Content-Type"))
+}
+
+func TestHTTPTSStatusPathWithExt(t *testing.T) {
+    desc := &description.Session{Medias: []*description.Media{test.MediaH264, test.MediaMPEG4Audio}}
+    strm := &stream.Stream{
+        WriteQueueSize:     512,
+        RTPMaxPayloadSize:  1450,
+        Desc:               desc,
+        GenerateRTPPackets: true,
+        Parent:             test.NilLogger,
+    }
+    err := strm.Initialize()
+    require.NoError(t, err)
+
+    pm := &dummyPathManager{
+        findPathConfImpl: func(req defs.PathFindPathConfReq) (*conf.Path, error) {
+            return &conf.Path{}, nil
+        },
+        addReaderImpl: func(req defs.PathAddReaderReq) (defs.Path, *stream.Stream, error) {
+            return &dummyPath{}, strm, nil
+        },
+    }
+
+    ln, err := net.Listen("tcp", "127.0.0.1:0")
+    require.NoError(t, err)
+    addr := ln.Addr().String()
+    ln.Close()
+
+    s := &Server{
+        Address:         addr,
+        Encryption:      false,
+        ServerKey:       "",
+        ServerCert:      "",
+        AllowOrigin:     "*",
+        TrustedProxies:  conf.IPNetworks{},
+        ReadTimeout:     conf.Duration(10 * time.Second),
+        AllowedServices: map[string]bool{"ts": true},
+        PathManager:     pm,
+        Parent:          test.NilLogger,
+    }
+    err = s.Initialize()
+    require.NoError(t, err)
+    defer s.Close()
+
+    tr := &http.Transport{}
+    defer tr.CloseIdleConnections()
+    hc := &http.Client{Transport: tr}
+
+    req, err := http.NewRequest(http.MethodGet, "http://"+addr+"/teststream.ts", nil)
+    require.NoError(t, err)
+
+    res, err := hc.Do(req)
+    require.NoError(t, err)
+    defer res.Body.Close()
+    require.Equal(t, http.StatusOK, res.StatusCode)
+
+    // validate content type
+    require.Equal(t, "video/MP2T", res.Header.Get("Content-Type"))
+}

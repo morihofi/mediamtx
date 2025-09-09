@@ -101,49 +101,43 @@ func (s *httpServer) onRequest(ctx *gin.Context) {
 	}
 
 	// determine target path and service
-	streamTS := false
-	streamFLV := false
-	dir := pa
-	fname := ""
+	service := "" // "ts" | "flv"
+	streamPath := ""
 
-	if strings.HasSuffix(pa, "/stream.mpegts") {
-		dir = gopath.Dir(pa)
-		streamTS = true
-	} else if strings.HasSuffix(pa, ".mpegts") {
-		dir = strings.TrimSuffix(pa, ".mpegts")
-		streamTS = true
-	} else if strings.HasSuffix(pa, ".ts") {
-		dir = strings.TrimSuffix(pa, ".ts")
-		streamTS = true
-	} else if strings.HasSuffix(pa, "/stream.flv") {
-		dir = gopath.Dir(pa)
-		streamFLV = true
-	} else if strings.HasSuffix(pa, ".flv") {
-		dir = strings.TrimSuffix(pa, ".flv")
-		streamFLV = true
-	} else if strings.Contains(pa, "/") {
-		dir, fname = gopath.Dir(pa), gopath.Base(pa)
-	} else {
-		// single segment like 'mystream' -> redirect to stream.mpegts
-		ctx.Redirect(http.StatusFound, "/"+pa+"/stream.mpegts"+func() string {
-			if q := ctx.Request.URL.RawQuery; q != "" {
-				return "?" + q
-			}
-			return ""
-		}())
-		return
-	}
-
-	dir = strings.TrimSuffix(dir, "/")
-	if dir == "" {
+	// support both "/<path>/stream.{ext}" and "/<path>.{ext}"
+	base := gopath.Base(pa)
+	switch {
+	case strings.HasSuffix(pa, ".ts"):
+		service = "ts"
+		if base == "stream.ts" {
+			streamPath = gopath.Dir(pa)
+		} else {
+			streamPath = strings.TrimSuffix(pa, ".ts")
+		}
+	case strings.HasSuffix(pa, ".flv"):
+		service = "flv"
+		if base == "stream.flv" {
+			streamPath = gopath.Dir(pa)
+		} else {
+			streamPath = strings.TrimSuffix(pa, ".flv")
+		}
+	default:
+		// only explicit endpoints are supported; no redirects
 		ctx.Writer.WriteHeader(http.StatusNotFound)
 		return
 	}
 
+	if service == "" || streamPath == "" {
+		ctx.Writer.WriteHeader(http.StatusNotFound)
+		return
+	}
+
+	streamPath = strings.TrimSuffix(streamPath, "/")
+
 	// auth like HLS
 	_, err := s.pathManager.FindPathConf(defs.PathFindPathConfReq{
 		AccessRequest: defs.PathAccessRequest{
-			Name:        dir,
+			Name:        streamPath,
 			Query:       ctx.Request.URL.RawQuery,
 			Publish:     false,
 			Proto:       auth.ProtocolHLS,
@@ -159,7 +153,7 @@ func (s *httpServer) onRequest(ctx *gin.Context) {
 				ctx.Writer.WriteHeader(http.StatusUnauthorized)
 				return
 			}
-			s.parent.Log(logger.Info, "connection %v failed to authenticate: %v", httpp.RemoteAddr(ctx), terr.Message)
+			s.Log(logger.Info, "connection %v failed to authenticate: %v", httpp.RemoteAddr(ctx), terr.Message)
 			<-time.After(auth.PauseAfterError)
 			ctx.Writer.WriteHeader(http.StatusUnauthorized)
 			return
@@ -169,7 +163,7 @@ func (s *httpServer) onRequest(ctx *gin.Context) {
 	}
 
 	// service gating
-	if streamTS || fname == "stream.mpegts" {
+	if service == "ts" {
 		if s.allowed != nil && !s.allowed["ts"] {
 			ctx.Writer.WriteHeader(http.StatusNotFound)
 			return
@@ -178,7 +172,7 @@ func (s *httpServer) onRequest(ctx *gin.Context) {
 		pa, str, err := s.pathManager.AddReader(defs.PathAddReaderReq{
 			Author: r,
 			AccessRequest: defs.PathAccessRequest{
-				Name:     dir,
+				Name:     streamPath,
 				Query:    ctx.Request.URL.RawQuery,
 				Proto:    auth.ProtocolHLS,
 				SkipAuth: true,
@@ -207,7 +201,7 @@ func (s *httpServer) onRequest(ctx *gin.Context) {
 			return
 		}
 
-	} else if streamFLV || fname == "stream.flv" {
+	} else if service == "flv" {
 		if s.allowed != nil && !s.allowed["flv"] {
 			ctx.Writer.WriteHeader(http.StatusNotFound)
 			return
@@ -217,7 +211,7 @@ func (s *httpServer) onRequest(ctx *gin.Context) {
 		pa, str, err := s.pathManager.AddReader(defs.PathAddReaderReq{
 			Author: r,
 			AccessRequest: defs.PathAccessRequest{
-				Name:     dir,
+				Name:     streamPath,
 				Query:    ctx.Request.URL.RawQuery,
 				Proto:    auth.ProtocolHLS,
 				SkipAuth: true,
